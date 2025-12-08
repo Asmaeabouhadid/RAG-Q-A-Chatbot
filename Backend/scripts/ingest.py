@@ -70,17 +70,23 @@ def chunk_text(text: str, chunk_size: int = 1000, chunk_overlap: int = 200) -> L
     return chunks
 
 
-def ingest_documents(data_dir: str = "./data", persist_dir: str = "./chroma_db"):
-
-    print(f"Starting ingestion from {data_dir}...")
+def ingest_documents(data_dir: str = "./data", persist_dir: str = "./vector_store"):
+    """
+    Main ingestion function
     
-    # Initialize RAG pipeline
+    Args:
+        data_dir: Directory containing documents to ingest
+        persist_dir: Directory to persist vector store
+    """
+    print(f"🚀 Starting ingestion from {data_dir}...")
+    
+    # Initialize RAG pipeline (ChromaDB only)
     rag_pipeline = RAGPipeline(persist_directory=persist_dir)
     
     # Find all documents
     data_path = Path(data_dir)
     if not data_path.exists():
-        print(f"Data directory {data_dir} does not exist!")
+        print(f"❌ Data directory {data_dir} does not exist!")
         return
     
     documents = []
@@ -90,25 +96,25 @@ def ingest_documents(data_dir: str = "./data", persist_dir: str = "./chroma_db")
         documents.extend(list(data_path.glob(f"**/*{ext}")))
     
     if not documents:
-        print(f"No documents found in {data_dir}")
+        print(f"❌ No documents found in {data_dir}")
         return
     
-    print(f"Found {len(documents)} documents to ingest")
+    print(f"📄 Found {len(documents)} documents to ingest")
     
     all_texts = []
     all_metadatas = []
     
     for doc_path in documents:
-        print(f"Processing: {doc_path.name}")
+        print(f"\n📖 Processing: {doc_path.name}")
         text = parse_document(str(doc_path))
         
         if not text.strip():
-            print(f"  Warning: No text extracted from {doc_path.name}")
+            print(f"  ⚠️  Warning: No text extracted from {doc_path.name}")
             continue
         
         # Chunk the text
         chunks = chunk_text(text)
-        print(f"  Created {len(chunks)} chunks")
+        print(f"  ✅ Created {len(chunks)} chunks")
         
         # Create metadata for each chunk
         for chunk in chunks:
@@ -119,16 +125,16 @@ def ingest_documents(data_dir: str = "./data", persist_dir: str = "./chroma_db")
             })
     
     if not all_texts:
-        print("No text extracted from any documents!")
+        print("❌ No text extracted from any documents!")
         return
     
-    print(f"\nTotal chunks: {len(all_texts)}")
-    print("Adding to vector store...")
+    print(f"\n📊 Total chunks: {len(all_texts)}")
+    print("💾 Adding to vector store...")
     
     # Add to vector store
     rag_pipeline.add_documents(all_texts, all_metadatas)
     
-    print(f"✅ Ingestion complete! {len(all_texts)} chunks stored in {persist_dir}")
+    print(f"\n✅ Ingestion complete! {len(all_texts)} chunks stored in {persist_dir}")
 
 
 if __name__ == "__main__":
@@ -144,10 +150,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--persist-dir",
         type=str,
-        default="./chroma_db",
+        default="./vector_store",
         help="Directory to persist vector store"
     )
-    
     args = parser.parse_args()
     ingest_documents(args.data_dir, args.persist_dir)
-
